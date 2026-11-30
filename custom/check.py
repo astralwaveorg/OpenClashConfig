@@ -40,6 +40,9 @@ INLINE_RULE_TYPES = {
 TAIL_KEYS = {"enable_rule_generator": "true", "overwrite_original_rules": "true"}
 URL_RE = re.compile(r"^https?://\S+$")
 NUM_RE = re.compile(r"^(\d+)(,\d*){0,2}$")
+# Only flat unions of GeoSite conditions are used in this template.
+GEOSITE_OPERAND = r"\(GEOSITE,[A-Za-z0-9][A-Za-z0-9_!@.+-]*\)"
+GEOSITE_OR_RE = re.compile(rf"OR,\({GEOSITE_OPERAND}(?:,{GEOSITE_OPERAND})+\)")
 
 
 class Checker:
@@ -172,7 +175,10 @@ class Checker:
             segs = inner.split(",") if inner else []
             rtype = segs[0] if segs else ""
             args = segs[1:]
-            if rtype in INLINE_RULE_TYPES:
+            if rtype == "OR":
+                if interval or not GEOSITE_OR_RE.fullmatch(inner):
+                    self._fail(f"第 {no} 行：[]OR 必须包含至少两个平铺的 (GEOSITE,名称) 条件，不带更新间隔：{source}")
+            elif rtype in INLINE_RULE_TYPES:
                 lo, hi = INLINE_RULE_TYPES[rtype]
                 if not (lo <= len(args) <= hi):
                     self._fail(f"第 {no} 行：[]{rtype} 参数数应为 {lo}-{hi}，实际 {len(args)}：{source}")
