@@ -26,6 +26,8 @@
 
 ---
 
+> 本 fork 的家庭定制模板和维护流程见 [custom](custom/README.md)。下文及 Wiki 介绍上游通用方案，其中的 DNS、配置模式和资源清单不代表家庭网络现状。
+
 ## 📖 关于本项目
 
 **Custom_OpenClash_Rules** 是一个围绕 [OpenClash](https://github.com/vernesong/OpenClash) 维护的配置与扩展资源仓库。

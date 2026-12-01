@@ -1,54 +1,22 @@
-# custom — 路由器配置定制区
+# 家庭 OpenClash 模板维护
 
-本目录存放 OpenClashConfig 仓库的定制内容。当前定制目标只有一份配置：`cfg/ClashMainConfig.ini`（基于上游 `Custom_Clash_Full_Fallback.ini` 的深度分流故障转移版）。
+[ClashMainConfig.ini](../cfg/ClashMainConfig.ini) 是家庭订阅转换模板。路由器更新订阅后才会生成配置；不要把 INI 当成运行 YAML 上传。仓库 [README](../README.md) 与 Wiki 的其余方案是上游通用参考。
 
-## 文件清单
+## 修改与验收
 
-| 路径 | 用途 |
-|---|---|
-| [`check.py`](./check.py) | ClashMainConfig.ini 深度检查工具，每次修改后必须运行 |
-| [`openclash-quick-update.sh`](./openclash-quick-update.sh) | 路由器端快速更新脚本（scp 到路由器 `/root/oc-quick-update.sh` 运行） |
-| [`rule/`](./rule/) | 新增分流规则源文件（格式与引用方式见其 README） |
+1. 在仓库根目录运行 `python3 -I custom/check.py`。新增或修改节点筛选正则时，用真实格式的正反样例核对。改名、删组后搜索旧引用并确认受影响的候选链。
+2. 检查差异，只保留本次需要的模板与自定义规则改动。若检查器不支持新语法，先扩展检查器并验证它能拒绝错误输入。
+3. 生产应用会短暂中断代理。按当次授权提交、推送、更新订阅。若已确认设备脚本与当前订阅匹配，可用 `ssh wrt 'sh /root/oc-quick-update.sh'` 刷新源配置并重启 OpenClash。默认哨兵是 `WireGuard`；哨兵通过不能验证规则或链序。若拿到旧模板，分别查转换后端缓存和 CDN 缓存。
+4. 从运行控制器核对分组、成员顺序、默认选项与规则。从家庭网络复验关键业务的实际分流与出口。刷机或换机时，先把设备脚本或私有备份与仓库副本对照；两个本地更新脚本均与当前设备版本不同。
 
-## 路由器快速更新
+## 模板语法
 
-模板推送后，在路由器上运行（或从电脑 `ssh root@10.0.1.1 'sh /root/oc-quick-update.sh'`）：
+- `ruleset=组名,来源[,间隔秒]` 按顺序匹配。模板检查器限制 64 条。内联来源用 `[]GEOSITE,名` 或 `[]GEOIP,名[,no-resolve]`；唯一的 `[]FINAL` 放最后。规则生成与覆盖开关保持启用。
+- 策略组语法为 `` custom_proxy_group=组名`类型`成员...`[测试URL`interval[,timeout][,tolerance]] ``。类型可选 `select`、`url-test`、`fallback`、`load-balance`。`[]组名` 引用另一组，`[]DIRECT` 直连；也可用正则筛选节点。
+- `select` 默认首项，`fallback` 取首个健康候选，连通性通过不表示平台可用。常见测试参数为 `url-test: 300,,50` 和 `fallback: 300,5`。变更候选链前，确认该业务是否允许直连或更换出口。
 
-```bash
-sh /root/oc-quick-update.sh [哨兵组名]   # 默认哨兵 WireGuard
-```
+## 自定义规则源
 
-流程：给模板地址追加时间戳参数绕过后端缓存 → 更新订阅 → 等配置生成 → 重启内核 → API 校验哨兵分组在线。
+规则放在 [custom/rule](rule/)，文件用 UTF-8、无 BOM 和 LF。现有 `CN_Verified_Direct.list` 是 Surge 语法，每行一条规则，`#` 开头为注释；在模板中直接引用，不加类型前缀。现有 Telegram、容器与社交 IP 文件使用经典格式 YAML，在模板中用 `clash-classic:` 引用。
 
-已确认的坑：转换后端 api.asailor.org 会按 URL 缓存模板抓取结果（raw 源已更新但产物不变），时间戳参数是当前唯一可靠的绕过手段；模板地址 01（jsDelivr）另有约 12 小时 CDN 缓存，急用走 raw 地址。
-
-## 修改流程（强制约定）
-
-1. 只改 `cfg/ClashMainConfig.ini`；仓库其余文件不动（上游规则、脚本、文档保持原样）。
-2. 修改后运行深度检查，全部通过才能提交：
-   ```bash
-   python3 -I custom/check.py
-   ```
-3. 每次修改一次 git commit，改完推送到远程（`git push origin main`）。
-4. 提交信息用 conventional commits 风格（`feat(cfg): ...` / `fix(cfg): ...`）。
-
-## 模板语法速查（改文件前必读）
-
-- **ruleset 顺序即分流优先级**，从上往下遍历，先命中先生效；调整顺序会改变分流结果。
-- `ruleset=组名,来源[,间隔秒]`：
-  - 内联来源：`[]GEOSITE,名`、`[]GEOIP,名[,no-resolve]`、`[]FINAL`（兜底，必须最后一条且唯一）。
-  - 远程来源：`clash-domain:`（.mrs/.yaml 域名集）、`clash-classic:`（classic payload yaml）、`clash-ipcidr:`，或无前缀（默认按 surge 语法解析 `.list`）。
-  - 内联规则不需要更新间隔；远程规则的间隔秒建议 1800/28800。
-- `custom_proxy_group=组名`类型`成员...`[测试URL`interval[,timeout][,tolerance]]`：
-  - 类型：`select` 手动 / `url-test` 自动最低延迟 / `fallback` 按候选顺序故障转移 / `load-balance` 负载均衡。
-  - 成员：`[]组名` 引用其他组（允许前向引用）；正则按节点名筛选；`[]DIRECT` 内置直连。
-  - fallback 只测连通性，不判断解锁能力；重要业务组末位是否带 `[]🎯 全球直连` 决定"代理全挂时是否裸连"，修改候选链时注意保持原有语义。
-  - 常用参数：url-test 用 `300,,50`（300 秒测速、默认超时、50ms 容差）；fallback 用 `300,5`（300 秒、5 秒超时）。
-- `ruleset` 总数上限 64（`max_allowed_rulesets` 兼容值），新增前先看剩余空位。
-- 尾部 `enable_rule_generator=true`、`overwrite_original_rules=true` 固定不动。
-
-## 已知事实
-
-- 本仓库是 Aethersailor/Custom_OpenClash_Rules 的 fork；`cfg/ClashMainConfig.ini` 头部标注了模板使用地址（jsDelivr，指向本仓库 main 分支）。
-- 模板改动只影响下一次订阅转换的产物；路由器侧需重新更新订阅才能生效。
-- 2026-11-19：已删除 🇫🇷 法国 / 🇳🇱 荷兰 / 🇷🇺 俄罗斯 / 🐢 低倍率 四个节点分组，相关节点名现归入 🌐 其他地区。
+纯域名或地址集分别用 `clash-domain:` 或 `clash-ipcidr:`，文件须为对应类型的 YAML 或 MRS。IP 规则默认加 `no-resolve`，避免仅为命中规则触发 DNS 查询。远程源的尾部数字是更新间隔秒数。新增引用时按实际转换产物核对，避免把经典格式 YAML 当纯域名集或把 Surge 列表加上 YAML 前缀。
