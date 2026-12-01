@@ -11,8 +11,6 @@
 ---
 
 > [!IMPORTANT]
-> 本 fork 的家庭模板是 [ClashMainConfig.ini](ClashMainConfig.ini)，用法见[定制说明](../custom/README.md)。下文的版本列表介绍上游资源；已移除的本地重度故障转移版可从下文的上游链接查阅。
->
 > 本目录直接存放 `.ini` 订阅转换模板。OpenClash `dev` 版当前已内置全部 8 个模板，包括标准版、轻量版、极简 GFW 版、重度分流版，以及文件名以 `_Fallback` 结尾的对应故障转移版。旧版如未显示对应条目，可手动填写远程模板地址。
 >
 > YAML 配置文件请查看 [`yaml/`](./yaml/)；通过远程覆写模块调用 YAML，请查看 [`../overwrite/yaml/`](../overwrite/yaml/)。
@@ -39,7 +37,7 @@ OpenClash `dev` 分支的内置列表已收录本仓库全部 8 个模板的远�
 
 ## 📁 模板列表
 
-上游提供 4 个普通版及对应的 4 个故障转移版：
+本目录包含 4 个普通版及对应的 4 个故障转移版，共 8 个模板：
 
 | 版本 | 文件 | 定位 |
 | --- | --- | --- |
@@ -50,7 +48,7 @@ OpenClash `dev` 分支的内置列表已收录本仓库全部 8 个模板的远�
 | 极简 GFW 版 | [`Custom_Clash_GFW.ini`](./Custom_Clash_GFW.ini) | 主要处理 GFW 相关流量，其余流量默认直连 |
 | 极简 GFW 故障转移版 | [`Custom_Clash_GFW_Fallback.ini`](./Custom_Clash_GFW_Fallback.ini) | 极简分流与自动故障转移结合 |
 | 重度分流版 | [`Custom_Clash_Full.ini`](./Custom_Clash_Full.ini) | 业务、地区和节点用途分组更丰富 |
-| 重度分流故障转移版 | [上游远程链接](#重度分流故障转移版) | 重度分流结构与自动故障转移结合 |
+| 重度分流故障转移版 | [`Custom_Clash_Full_Fallback.ini`](./Custom_Clash_Full_Fallback.ini) | 重度分流结构与自动故障转移结合 |
 
 [`Custom_Clash_Mainland.ini`](./Custom_Clash_Mainland.ini) 是由统一兼容配置生成流程从 `Custom_Clash.ini` 自动同步的文件，不是独立配置版本。不要直接修改该文件。
 
